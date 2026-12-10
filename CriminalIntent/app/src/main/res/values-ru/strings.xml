@@ -1,29 +1,50 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CriminalIntent</string>
-    <string name="crime_title_hint">Введите заголовок преступления</string>
+
     <string name="crime_title_label">Заголовок</string>
+    <string name="crime_title_hint">Введите заголовок преступления</string>
     <string name="crime_details_label">Детали</string>
     <string name="crime_solved_label">Раскрыто</string>
+    <string name="crime_category_label">Категория</string>
     <string name="crime_suspect_text">Выбрать подозреваемого</string>
-    <string name="crime_report_text">Отправить отчёт</string>
     <string name="crime_call_text">Позвонить подозреваемому</string>
-    <string name="crime_report">%1$s! Преступление обнаружено: %2$s. %3$s, и %4$s.</string>
+    <string name="crime_report_text">Отправить отчёт</string>
+    <string name="crime_show_list_text">Показать список</string>
+
+    <string-array name="crime_categories">
+        <item>Административные (А-Д)</item>
+        <item>Гражданские (Е-П)</item>
+        <item>Уголовные (Р-Я)</item>
+    </string-array>
+
+    <string-array name="crime_category_ranges">
+        <item>А-Д</item>
+        <item>Е-П</item>
+        <item>Р-Я</item>
+    </string-array>
+
+    <string name="crime_report">%1$s! Преступление обнаружено: %2$s. %3$s, и %4$s. Категория: %5$s.</string>
     <string name="crime_report_solved">дело раскрыто</string>
     <string name="crime_report_unsolved">дело не раскрыто</string>
     <string name="crime_report_no_suspect">подозреваемого нет</string>
     <string name="crime_report_suspect">подозреваемый — %s</string>
     <string name="crime_report_subject">Отчёт CriminalIntent</string>
     <string name="send_report">Отправить отчёт через</string>
+
+    <string name="contact_info_header">Данные выбранного контакта</string>
+    <string name="crime_list_header">Список записей</string>
+    <string name="add_crime_text">Добавить запись</string>
+    <string name="responsible_footer">Ответственное лицо: Мелехова М.</string>
+    <string name="no_records">Записей пока нет</string>
+    <string name="phone_not_specified">не указан</string>
+    <string name="crime_details_format">Контакт: %1$s\nТелефон: %2$s\nНазвание: %3$s\nКатегория: %4$s\nДата: %5$s\nСтатус: %6$s</string>
+    <string name="crime_list_row">%1$s - %2$s\n%3$s (%4$s)</string>
+
+    <string name="msg_enter_title">Введите название преступления</string>
+    <string name="msg_pick_suspect">Сначала выберите подозреваемого</string>
+    <string name="msg_letter_mismatch">Категория «%1$s» доступна только для контактов на буквы %2$s</string>
     <string name="no_phone_number">У этого контакта нет номера телефона</string>
     <string name="permission_denied">Нет доступа к контактам</string>
     <string name="no_dialer_app">Приложение для звонков не найдено</string>
-    <string name="crime_list_suspect">Подозреваемый: %s</string>
-    <string name="crime_list_no_suspect">Подозреваемый не выбран</string>
-    <string name="new_crime">Новое преступление</string>
-    <string name="show_subtitle">Показать подзаголовок</string>
-    <string name="hide_subtitle">Скрыть подзаголовок</string>
-    <string name="subtitle_format">Преступлений: %1$s</string>
-    <string name="crime_photo_button_description">Сфотографировать место преступления</string>
-    <string name="crime_photo_no_image_description">Фото места преступления не задано</string>
 </resources>

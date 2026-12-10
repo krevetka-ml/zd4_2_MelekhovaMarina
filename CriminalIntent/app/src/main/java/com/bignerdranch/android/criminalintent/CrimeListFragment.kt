@@ -1,47 +1,45 @@
-
 package com.bignerdranch.android.criminalintent
 
-import android.content.Context
+import android.content.Intent
 import android.os.Bundle
+import android.text.format.DateFormat
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.ListView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
+import java.util.Date
+import java.util.UUID
 
-private const val KEY_SUBTITLE_VISIBLE = "subtitle_visible"
+private const val LIST_DATE_FORMAT = "EEE, dd MMM yyyy"
+private const val KEY_SELECTED_ID = "selected_crime_id"
 
-@Suppress("DEPRECATION")
 class CrimeListFragment : Fragment() {
 
-    interface Callbacks {
-        fun onCrimeSelected(crimeId: Int)
-    }
+    private lateinit var preferences: CrimePreferences
+    private lateinit var categories: Array<String>
 
-    private var callbacks: Callbacks? = null
-    private lateinit var repository: CrimeRepository
-    private lateinit var crimeRecyclerView: RecyclerView
-    private var adapter = CrimeAdapter(emptyList())
-    private var crimeCount = 0
-    private var subtitleVisible = false
+    private var crimes: List<Crime> = emptyList()
+    private var selectedId: UUID? = null
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        callbacks = context as Callbacks
-    }
+    private lateinit var detailsTextView: TextView
+    private lateinit var crimeListView: ListView
+    private lateinit var addButton: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setHasOptionsMenu(true)
-        repository = CrimeRepository.get(requireContext())
-        subtitleVisible = savedInstanceState?.getBoolean(KEY_SUBTITLE_VISIBLE) ?: false
+        preferences = CrimePreferences(requireContext())
+        categories = resources.getStringArray(R.array.crime_categories)
+
+        val idString = savedInstanceState?.getString(KEY_SELECTED_ID)
+            ?: requireActivity().intent.getStringExtra(CrimeListActivity.EXTRA_CRIME_ID)
+
+        if (idString != null) {
+            selectedId = UUID.fromString(idString)
+        }
     }
 
     override fun onCreateView(
@@ -50,151 +48,91 @@ class CrimeListFragment : Fragment() {
         savedInstanceState: Bundle?
     ): View {
         val view = inflater.inflate(R.layout.fragment_crime_list, container, false)
-        crimeRecyclerView = view.findViewById(R.id.crime_recycler_view)
-        crimeRecyclerView.layoutManager = LinearLayoutManager(context)
-        crimeRecyclerView.adapter = adapter
+
+        detailsTextView = view.findViewById(R.id.crime_details)
+        crimeListView = view.findViewById(R.id.crime_list_view)
+        addButton = view.findViewById(R.id.add_crime_button)
+
+        crimeListView.setOnItemClickListener { _, _, position, _ ->
+            if (position in crimes.indices) {
+                selectedId = crimes[position].id
+                showDetails(crimes[position])
+            }
+        }
+
+        addButton.setOnClickListener {
+            val intent = Intent(requireContext(), MainActivity::class.java)
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            requireActivity().finish()
+        }
+
         return view
     }
 
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-
-        repository.getCrimes().observe(viewLifecycleOwner) { crimes ->
-            updateUI(crimes)
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        updateSubtitle()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        (requireActivity() as AppCompatActivity).supportActionBar?.subtitle = null
+    override fun onResume() {
+        super.onResume()
+        updateUI()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(KEY_SUBTITLE_VISIBLE, subtitleVisible)
+        outState.putString(KEY_SELECTED_ID, selectedId?.toString())
     }
 
-    override fun onDetach() {
-        super.onDetach()
-        callbacks = null
+    private fun updateUI() {
+        crimes = preferences.loadAll()
+
+        val rows = crimes.map { crime ->
+            getString(
+                R.string.crime_list_row,
+                crime.suspect,
+                crime.title,
+                categories.getOrElse(crime.category) { "" },
+                formatDate(crime.date)
+            )
+        }
+
+        crimeListView.adapter = ArrayAdapter(
+            requireContext(),
+            android.R.layout.simple_list_item_1,
+            rows
+        )
+
+        val selected = crimes.find { it.id == selectedId } ?: crimes.lastOrNull()
+
+        if (selected != null) {
+            showDetails(selected)
+        } else {
+            detailsTextView.setText(R.string.no_records)
+        }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-        inflater.inflate(R.menu.fragment_crime_list, menu)
+    private fun showDetails(crime: Crime) {
+        val solved = if (crime.isSolved) {
+            getString(R.string.crime_report_solved)
+        } else {
+            getString(R.string.crime_report_unsolved)
+        }
 
-        val subtitleItem = menu.findItem(R.id.show_subtitle)
-        subtitleItem.setTitle(
-            if (subtitleVisible) R.string.hide_subtitle else R.string.show_subtitle
+        val phone = if (crime.phone.isNotBlank()) {
+            crime.phone
+        } else {
+            getString(R.string.phone_not_specified)
+        }
+
+        detailsTextView.text = getString(
+            R.string.crime_details_format,
+            crime.suspect,
+            phone,
+            crime.title,
+            categories.getOrElse(crime.category) { "" },
+            formatDate(crime.date),
+            solved
         )
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.new_crime -> {
-                val crime = Crime()
-                val id = repository.addCrime(crime)
-                callbacks?.onCrimeSelected(id)
-                true
-            }
-
-            R.id.show_subtitle -> {
-                subtitleVisible = !subtitleVisible
-                requireActivity().invalidateOptionsMenu()
-                updateSubtitle()
-                true
-            }
-
-            else -> super.onOptionsItemSelected(item)
-        }
-    }
-
-    private fun updateSubtitle() {
-        val subtitle = if (subtitleVisible) {
-            getString(R.string.subtitle_format, crimeCount)
-        } else {
-            null
-        }
-
-        (requireActivity() as AppCompatActivity).supportActionBar?.subtitle = subtitle
-    }
-
-    private fun updateUI(crimes: List<Crime>) {
-        crimeCount = crimes.size
-        adapter = CrimeAdapter(crimes)
-        crimeRecyclerView.adapter = adapter
-        updateSubtitle()
-    }
-
-    private inner class CrimeHolder(view: View) :
-        RecyclerView.ViewHolder(view),
-        View.OnClickListener {
-
-        private lateinit var crime: Crime
-
-        private val titleTextView: TextView =
-            itemView.findViewById(R.id.crime_title)
-
-        private val dateTextView: TextView =
-            itemView.findViewById(R.id.crime_date)
-
-        private val suspectTextView: TextView =
-            itemView.findViewById(R.id.crime_suspect)
-
-        private val solvedImageView: ImageView =
-            itemView.findViewById(R.id.crime_solved)
-
-        init {
-            itemView.setOnClickListener(this)
-        }
-
-        fun bind(crime: Crime) {
-            this.crime = crime
-
-            titleTextView.text = crime.title
-            dateTextView.text = crime.date.toString()
-
-            suspectTextView.text = if (crime.suspect.isBlank()) {
-                getString(R.string.crime_list_no_suspect)
-            } else {
-                getString(R.string.crime_list_suspect, crime.suspect)
-            }
-
-            solvedImageView.visibility =
-                if (crime.isSolved) View.VISIBLE else View.GONE
-        }
-
-        override fun onClick(v: View) {
-            callbacks?.onCrimeSelected(crime.id)
-        }
-    }
-
-    private inner class CrimeAdapter(
-        private val crimes: List<Crime>
-    ) : RecyclerView.Adapter<CrimeHolder>() {
-
-        override fun onCreateViewHolder(
-            parent: ViewGroup,
-            viewType: Int
-        ): CrimeHolder {
-            val view = layoutInflater.inflate(
-                R.layout.list_item_crime,
-                parent,
-                false
-            )
-
-            return CrimeHolder(view)
-        }
-
-        override fun getItemCount() = crimes.size
-
-        override fun onBindViewHolder(holder: CrimeHolder, position: Int) {
-            holder.bind(crimes[position])
-        }
+    private fun formatDate(date: Date): String {
+        return DateFormat.format(LIST_DATE_FORMAT, date).toString()
     }
 }

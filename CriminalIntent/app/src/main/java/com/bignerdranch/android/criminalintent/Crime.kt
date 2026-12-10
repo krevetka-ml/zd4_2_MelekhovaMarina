@@ -1,12 +1,14 @@
 package com.bignerdranch.android.criminalintent
 
 import java.util.Date
+import java.util.UUID
 
 data class Crime(
-    var id: Int = 0,
+    val id: UUID = UUID.randomUUID(),
     var title: String = "",
     var date: Date = Date(),
     var isSolved: Boolean = false,
     var suspect: String = "",
-    var photoFileName: String? = null
+    var phone: String = "",
+    var category: Int = 0
 )
